@@ -103,10 +103,44 @@ m.bilibili.com##.推荐条
 粘进 uBO「我的过滤器」即可——**这样规则就变成全局的，不再依赖本项目的脚本运行**。
 平时用点选器快速试，确认无误后导出，这是最省事的组合。
 
+
+## 网络层拦截（配合浏览器扩展）
+
+只做元素隐藏是「治标」。真正的广告请求拦截需要 `webRequest` 阻塞权限——
+**油猴拿不到，浏览器扩展才有**。
+
+所以本项目还提供一个 MV2 扩展侧模块 `netblock.js`：
+
+- 从 `/netblock` 拉 uBO 子集语法规则
+- 用 `webRequest.onBeforeRequest` 在请求发出前掐掉
+- **白名单优先**：命中 `@@` 立刻放行，绝不误伤
+- 规则改完调 `netblock reload` 即刻生效，**不用重装扩展**
+
+支持语法：`||domain^`、`||domain/path/*`、`/substring`、`@@` 白名单。
+带 `domain=` / `third-party` 限定的规则直接跳过——**跳过比误伤安全**。
+
+### 接口
+
+| 路径 | 说明 |
+|---|---|
+| `GET /netblock` | 下发规则文本（扩展拉这个） |
+| `GET /netblock.json` | 规则列表（带 id/note） |
+| `POST /net/add` | `{line, note}` 加一条 |
+| `POST /net/rm` | `{line}` 或 `{id}` 删一条 |
+
+预置 50+ 条常用规则：`python3 seed-net.py`
+
+### 热更新
+
+```
+改规则 → POST /net/add → 扩展 30 分钟内自动拉   （或打开 popup 立即重拉）
+```
+
+**代码一次装好，规则永远热改**，这是整个设计的前提。
+
 ## 已知限制
 
-- 只做**元素隐藏**（CSS `display:none`），不做网络层请求拦截
-  —— 请求拦截需要 `webRequest` 阻塞权限，油猴拿不到，这是浏览器架构决定的
+- 油猴版只做元素隐藏；网络层拦截需要配套扩展（见上节）
 - 规则存在本机 `~/.element-blocker/rules.json`（本项目默认 `/var/minis/shared/element-blocker/`）
 - 选择器生成上限 6 层，遇到极端嵌套（如 Shadow DOM）可能不理想
 

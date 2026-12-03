@@ -108,6 +108,41 @@ def host_match(rule_host, page_host):
     return page_host.endswith('.' + rule_host)
 
 
+def add_net(line, note=''):
+    with LOCK:
+        d = load()
+        net = d.setdefault('net', [])
+        for r in net:
+            if r.get('line') == line:
+                return r.get('id'), 'exists'
+        rid = uuid.uuid4().hex[:10]
+        net.append({'id': rid, 'line': line, 'note': (note or '')[:120],
+                    'enabled': True, 't': int(time.time())})
+        save(d)
+        return rid, 'added'
+
+
+def rm_net(rid='', line=''):
+    with LOCK:
+        d = load()
+        net = d.get('net', [])
+        before = len(net)
+        d['net'] = [r for r in net
+                    if not ((rid and r.get('id') == rid) or (line and r.get('line') == line))]
+        save(d)
+        return before - len(d['net'])
+
+
+def load_netblock():
+    """把 net 规则渲染成 uBO 子集文本，给扩展 webRequest 用"""
+    d = load()
+    out = ['! Minis 桥 · 网络层规则 ' + time.strftime('%Y-%m-%d %H:%M')]
+    for r in d.get('net', []):
+        if r.get('enabled', True) and r.get('line'):
+            out.append(r['line'])
+    return '\n'.join(out) + '\n'
+
+
 class H(BaseHTTPRequestHandler):
     server_version = 'ebd/1.0'
 
@@ -190,6 +225,16 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._text('// not found: %s' % e, 'application/javascript', 404)
 
+        if p == '/netblock':
+            # 供浏览器扩展 webRequest 使用的网络层规则（uBO 子集语法）
+            return self._text(load_netblock())
+
+        if p == '/netblock.json':
+            d = load()
+            return self._json({'ok': True,
+                               'count': len(d.get('net', [])),
+                               'rules': d.get('net', [])})
+
         if p == '/panel':
             host = (q.get('host') or [''])[0]
             return self._text(render_panel(host), 'text/html; charset=utf-8')
@@ -221,6 +266,21 @@ class H(BaseHTTPRequestHandler):
                 return self._json({'ok': False, 'error': '缺 host'}, 400)
             n = clear_host(host)
             return self._json({'ok': True, 'removed': n, 'rules': len(load()['rules'])})
+
+        if p == '/net/add':
+            line = (b.get('line') or '').strip()
+            if not line:
+                return self._json({'ok': False, 'error': '缺 line'}, 400)
+            rid, st = add_net(line, b.get('note', ''))
+            return self._json({'ok': True, 'id': rid, 'status': st,
+                               'count': len(load().get('net', []))})
+
+        if p == '/net/rm':
+            rid = (b.get('id') or '').strip()
+            line = (b.get('line') or '').strip()
+            n = rm_net(rid, line)
+            return self._json({'ok': True, 'removed': n,
+                               'count': len(load().get('net', []))})
 
         return self._json({'ok': False, 'error': 'no route'}, 404)
 

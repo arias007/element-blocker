@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+body{margin:0;width:300px;background:#0d1117;color:#e6edf3;padding:12px;
+  font:13px/1.55 -apple-system,"PingFang SC",system-ui,sans-serif}
+
+/* 顶栏：一行状态，不再是信息表 */
+.top{display:flex;align-items:center;gap:6px;margin-bottom:11px}
+.dot{width:7px;height:7px;border-radius:50%;background:#8b949e;flex:0 0 auto}
+.dot.on{background:#3fb950;box-shadow:0 0 7px #3fb950}
+.dot.off{background:#f85149}
+.st{font-size:11.5px;color:#8b949e}
+.ver{margin-left:auto;font-size:10px;color:#3d4752}
+
+/* 主按钮 */
+.act{display:flex;align-items:center;gap:9px;width:100%;background:#6366f1;
+  color:#fff;border:0;border-radius:9px;padding:11px 13px;font:inherit;
+  font-size:13.5px;font-weight:600;cursor:pointer;margin-bottom:8px}
+.act:active{background:#4f46e5}
+.act .ico{font-size:16px;line-height:1}
+.act .txt{text-align:left}
+.act .sub{display:block;font-size:10.5px;font-weight:400;opacity:.8;margin-top:1px}
+
+/* 次级行 */
+.row{display:flex;gap:7px;margin-bottom:8px}
+.btn{flex:1;background:#21262d;color:#e6edf3;border:1px solid #243040;
+  border-radius:8px;padding:9px 6px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.btn:active{background:#30363d}
+.btn .n{color:#79c0ff}
+
+/* 规则列表 */
+.list{max-height:190px;overflow:auto;border:1px solid #243040;border-radius:8px;
+  background:#0b1017;margin-bottom:8px;display:none}
+.list.show{display:block}
+.li{display:flex;align-items:center;gap:7px;padding:7px 9px;
+  border-bottom:1px solid #161b22;font-size:11px}
+.li:last-child{border-bottom:0}
+.li .s{flex:1;font-family:ui-monospace,monospace;color:#c9d4e0;
+  word-break:break-all;line-height:1.4}
+.li .x{flex:0 0 auto;background:#7f1d1d;color:#fecaca;border:0;border-radius:5px;
+  width:24px;height:24px;font-size:12px;cursor:pointer}
+.empty{padding:14px;text-align:center;color:#5c6773;font-size:11.5px}
+
+.hint{font-size:10.5px;color:#3d4752;margin-top:8px;line-height:1.45;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span class="dot" id="d"></span>
+  <span class="st" id="st">连接中…</span>
+  <span class="ver" id="ver"></span>
+</div>
+
+<button class="act" id="pick">
+  <span class="ico">🚫</span>
+  <span class="txt">选元素屏蔽<span class="sub" id="picksub">点网页上的元素把它藏掉</span></span>
+</button>
+
+<div class="row">
+  <button class="btn" id="rules">本页规则 <span class="n" id="n">0</span></button>
+  <button class="btn" id="panel">全部规则</button>
+</div>
+
+<div class="list" id="list"></div>
+<div class="hint" id="hint"></div>
+
+<script src="popup.js"></script>
+</body>
+</html>
